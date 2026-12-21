@@ -1,20 +1,67 @@
 """Giá tham chiếu: giá thấp thứ k trong một danh mục của Lazada."""
 
-import heapq
-
 
 def kth_cheapest_v1(prices, k):
     """Giải pháp 1: giá thấp thứ k (1 <= k <= len(prices)); không sửa prices."""
     if not 1 <= k <= len(prices):
         raise ValueError("k phải từ 1 đến len(prices)")
-    return sorted(prices)[k - 1]
+
+    copied = list(prices)
+    for i in range(1, len(copied)):
+        value = copied[i]
+        j = i - 1
+        while j >= 0 and copied[j] > value:
+            copied[j + 1] = copied[j]
+            j -= 1
+        copied[j + 1] = value
+
+    return copied[k - 1]
+
+
+def _sift_up_max(heap, index):
+    """Đưa phần tử ở index lên để heap vẫn là max-heap."""
+    while index > 0:
+        parent = (index - 1) // 2
+        if heap[parent] >= heap[index]:
+            break
+        heap[parent], heap[index] = heap[index], heap[parent]
+        index = parent
+
+
+def _sift_down_max(heap, index):
+    """Đưa phần tử ở index xuống để heap vẫn là max-heap."""
+    size = len(heap)
+    while True:
+        left = 2 * index + 1
+        right = left + 1
+        largest = index
+
+        if left < size and heap[left] > heap[largest]:
+            largest = left
+        if right < size and heap[right] > heap[largest]:
+            largest = right
+        if largest == index:
+            break
+
+        heap[index], heap[largest] = heap[largest], heap[index]
+        index = largest
 
 
 def kth_cheapest_v2(prices, k):
     """Giải pháp 2: giá thấp thứ k (1 <= k <= len(prices)); không sửa prices."""
     if not 1 <= k <= len(prices):
         raise ValueError("k phải từ 1 đến len(prices)")
-    return heapq.nsmallest(k, prices)[-1]
+
+    heap = []
+    for value in prices:
+        if len(heap) < k:
+            heap.append(value)
+            _sift_up_max(heap, len(heap) - 1)
+        elif value < heap[0]:
+            heap[0] = value
+            _sift_down_max(heap, 0)
+
+    return heap[0]
 
 
 def reference_line(prices, k):
